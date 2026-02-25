@@ -742,7 +742,7 @@ def run_scoring(text: str, kb_res: Tuple, case_res: Tuple, prompt_cfg: Dict, emb
         max_expand=12
     )
     
-    case_txt, found_cases = "（无相似判例）", []
+    case_txt, found_cases = " ", []
     if case_res[0].ntotal > 0:
         _, idx = case_res[0].search(vec, c_num)
         for i in idx[0]:
@@ -756,7 +756,7 @@ def run_scoring(text: str, kb_res: Tuple, case_res: Tuple, prompt_cfg: Dict, emb
 
     sys_p = prompt_cfg.get('system_template', "")
     user_p = prompt_cfg.get('user_template', "")
-    user_p = user_p.replace("{product_desc}", text).replace("{context_text}", ctx_txt).replace("{case_text}", case_txt)
+    user_p = user_p.replace("{product_desc}", text).replace("{context_text}", ctx_txt).replace("{case_text}", found_cases)
     
     try:
         resp = client.chat.completions.create(
@@ -1842,3 +1842,4 @@ with tab5:
                 st.session_state.prompt_config = new_cfg
                 with open(PATHS.prompt_config_file, 'w', encoding='utf-8') as f:
                     json.dump(new_cfg, f, ensure_ascii=False, indent=2)
+
