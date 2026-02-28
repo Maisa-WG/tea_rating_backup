@@ -742,7 +742,7 @@ def run_scoring(text: str, kb_res: Tuple, case_res: Tuple, prompt_cfg: Dict, emb
         max_expand=12
     )
     
-    case_txt, found_cases = " ", []
+    case_txt, found_cases = "（无相似判例）", []
     if case_res[0].ntotal > 0:
         _, idx = case_res[0].search(vec, c_num)
         for i in idx[0]:
@@ -754,10 +754,9 @@ def run_scoring(text: str, kb_res: Tuple, case_res: Tuple, prompt_cfg: Dict, emb
                 k_sc = sc.get('苦涩度',{}).get('score', 0) if isinstance(sc,dict) and '苦涩度' in sc else 0
                 case_txt += f"\n参考案例: {c['text'][:30]}... -> 优雅性:{u_sc} 苦涩度:{k_sc}"
 
-    text_case = "\n".join([str(x) for x in found_cases])
     sys_p = prompt_cfg.get('system_template', "")
     user_p = prompt_cfg.get('user_template', "")
-    user_p = user_p.replace("{product_desc}", text).replace("{context_text}", ctx_txt).replace("{case_text}", text_case)
+    user_p = user_p.replace("{product_desc}", text).replace("{context_text}", ctx_txt).replace("{case_text}", case_txt)
     
     try:
         resp = client.chat.completions.create(
@@ -1226,38 +1225,42 @@ def edit_case_dialog(case_idx: int, embedder: AliyunEmbedder):
             st.rerun()
 
 
+# ==========================================
+# [SECTION 3.6] 茶评示例弹窗
+# ==========================================
+
+TEA_EXAMPLES = [
+    {
+        "title": "🌸 桂花乌龙",
+        "text": "这款桂花乌龙干茶清甜带花香，热闻像刚蒸好的桂花糕。入口先是乌龙的清爽与微焙火，随后桂花香在回甘里慢慢铺开；茶汤金黄透亮，喉韵干净不腻。适合下午提神，也很适合配低糖点心。"
+    },
+    {
+        "title": "🔥 正山小种红茶",
+        "text": "这款正山小种红茶干茶散发淡淡的松烟香与蜜甜香；冲泡后汤色橙红明亮，通透如琥珀，金圈明显。香气初闻是浓郁的桂圆干香，伴随传统的松烟熏香，稍凉后溢出野花蜜甜。入口醇厚顺滑，烟熏味与甜润感平衡得宜，喉韵甘甜持久，回甘中带着隐约的果脯香。叶底呈古铜色，叶片柔韧有光泽，匀整度高，整体传统工艺到位，烟熏感不呛喉，甜感突出，适合喜好醇厚口感的茶客。"
+    },
+    {
+        "title": "⚠️ 茉莉花茶（反面案例）",
+        "text": "这款茉莉花茶干茶中花瓣残留过多，花香浮于表面不自然；汤色浅黄泛绿，稍显浑浊。香气初闻茉莉香刺鼻，实则香精感明显，冲泡两三次后香气断崖式下跌。滋味上茶汤寡淡，花香与茶味分离，涩感明显，饮后口腔有粘腻感。叶底花渣混杂，茶叶粗硬，完整性差。茶底工艺粗糙，缺乏传统窨制应有的"冰糖甜"。"
+    },
+    {
+        "title": "🤍 白牡丹",
+        "text": "这款白牡丹一冲开就带着淡淡的花香和干净的毫香，茶汤清亮柔和，入口像温润的梨子水般清甜，细细咽下去喉咙里有轻微的凉意，回甘不急不躁却很持久，越往后泡越显出淡雅的草木气。"
+    },
+    {
+        "title": "🍂 普洱熟茶",
+        "text": "这杯普洱熟茶汤色红浓透亮，陈香里夹着糯甜和一点点木质气息，入口醇厚顺滑几乎没有涩感，暖意从胃里慢慢散开，尾韵干净，杯底带着淡淡的枣香，适合在忙碌的晚上安安稳稳地喝完一壶。"
+    }
+]
+
 @st.dialog("🍵 茶评示例", width="large")
 def show_tea_examples_dialog():
-    """展示预置茶评示例文本，方便用户复制使用"""
-    examples = [
-        {
-            "title": "🌸 桂花乌龙",
-            "text": "这款桂花乌龙干茶清甜带花香，热闻像刚蒸好的桂花糕。入口先是乌龙的清爽与微焙火，随后桂花香在回甘里慢慢铺开；茶汤金黄透亮，喉韵干净不腻。适合下午提神，也很适合配低糖点心。"
-        },
-        {
-            "title": "🔥 正山小种红茶",
-            "text": "这款正山小种红茶干茶散发淡淡的松烟香与蜜甜香；冲泡后汤色橙红明亮，通透如琥珀，金圈明显。香气初闻是浓郁的桂圆干香，伴随传统的松烟熏香，稍凉后溢出野花蜜甜。入口醇厚顺滑，烟熏味与甜润感平衡得宜，喉韵甘甜持久，回甘中带着隐约的果脯香。叶底呈古铜色，叶片柔韧有光泽，匀整度高，整体传统工艺到位，烟熏感不呛喉，甜感突出，适合喜好醇厚口感的茶客。"
-        },
-        {
-            "title": "⚠️ 茉莉花茶（反面案例）",
-            "text": "这款茉莉花茶干茶中花瓣残留过多，花香浮于表面不自然；汤色浅黄泛绿，稍显浑浊。香气初闻茉莉香刺鼻，实则香精感明显，冲泡两三次后香气断崖式下跌。滋味上茶汤寡淡，花香与茶味分离，涩感明显，饮后口腔有粘腻感。叶底花渣混杂，茶叶粗硬，完整性差。茶底工艺粗糙，缺乏传统窨制应有的“冰糖甜”。"
-        },
-        {
-            "title": "🤍 白牡丹",
-            "text": "这款白牡丹一冲开就带着淡淡的花香和干净的毫香，茶汤清亮柔和，入口像温润的梨子水般清甜，细细咽下去喉咙里有轻微的凉意，回甘不急不躁却很持久，越往后泡越显出淡雅的草木气。"
-        },
-        {
-            "title": "🍂 普洱熟茶",
-            "text": "这杯普洱熟茶汤色红浓透亮，陈香里夹着糯甜和一点点木质气息，入口醇厚顺滑几乎没有涩感，暖意从胃里慢慢散开，尾韵干净，杯底带着淡淡的枣香，适合在忙碌的晚上安安稳稳地喝完一壶。"
-        }
-    ]
-    
-    st.caption("💡 点击文本框即可选中内容，然后复制粘贴到评分输入框中使用。")
-    
-    for ex in examples:
-        with st.container(border=True):
-            st.markdown(f"**{ex['title']}**")
-            st.code(ex["text"], language=None)
+    """展示预置的茶评示例文本，供用户复制使用"""
+    st.caption("以下是五组茶评示例，点击文本框即可选中复制，粘贴到「交互评分」中使用。")
+    for i, ex in enumerate(TEA_EXAMPLES):
+        st.markdown(f"**{ex['title']}**")
+        st.code(ex["text"], language=None)
+        if i < len(TEA_EXAMPLES) - 1:
+            st.markdown("")
 
 
 # ==========================================
@@ -1881,8 +1884,3 @@ with tab5:
                 st.session_state.prompt_config = new_cfg
                 with open(PATHS.prompt_config_file, 'w', encoding='utf-8') as f:
                     json.dump(new_cfg, f, ensure_ascii=False, indent=2)
-
-
-
-
-
