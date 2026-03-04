@@ -122,14 +122,14 @@ DEFAULT_USER_TEMPLATE = """【待评分产品】
 
 请严格输出以下JSON格式（不含Markdown）：
 {{
-  "master_comment": "约100字的宗师级总评，富含文化意蕴...",
+  "master_comment": "约100字的宗师级总评，富含东方美学与文化意蕴...",
   "scores": {{
-    "优雅性": {{"score": 0-9, "comment": "...", "suggestion": "..."}},
-    "辨识度": {{"score": 0-9, "comment": "...", "suggestion": "..."}},
-    "协调性": {{"score": 0-9, "comment": "...", "suggestion": "..."}},
-    "饱和度": {{"score": 0-9, "comment": "...", "suggestion": "..."}},
-    "持久性": {{"score": 0-9, "comment": "...", "suggestion": "..."}},
-    "苦涩度": {{"score": 0-9, "comment": "...", "suggestion": "..."}}
+    "优雅性": {{"score": 1-9, "comment": "...", "suggestion": "..."}},
+    "辨识度": {{"score": 1-9, "comment": "...", "suggestion": "..."}},
+    "协调性": {{"score": 1-9, "comment": "...", "suggestion": "..."}},
+    "饱和度": {{"score": 1-9, "comment": "...", "suggestion": "..."}},
+    "持久性": {{"score": 1-9, "comment": "...", "suggestion": "..."}},
+    "苦涩度": {{"score": 1-9, "comment": "...", "suggestion": "..."}}
   }}
 }}"""
 
@@ -2085,3 +2085,4 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
+
