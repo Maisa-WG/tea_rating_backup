@@ -12,4 +12,5 @@ matplotlib
 scipy
 sentence_transformers
 PyGithub
+openpyxl
 
