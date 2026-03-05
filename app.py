@@ -1162,8 +1162,7 @@ def edit_basic_case_dialog(case_idx: int):
     factors = ["优雅性", "辨识度", "协调性", "饱和度", "持久性", "苦涩度"]
     st.subheader(f"编辑基础判例 #{case_idx + 1}")
     new_text = st.text_area("判例描述", case.get("text", ""), height=100)
-    new_master = st.text_area("总评", case.get("master_comment", ""), height=60)
-    new_tags = st.text_input("标签", case.get("tags", ""))
+    new_master = st.text_area("宗师总评", case.get("master_comment", ""), height=60)
     st.markdown("**因子评分**")
     new_scores = {}
     cols = st.columns(3)
@@ -1180,7 +1179,7 @@ def edit_basic_case_dialog(case_idx: int):
                 }
     if st.button("💾 保存修改并同步", type="primary"):
         cases[case_idx] = {
-            "text": new_text, "scores": new_scores, "tags": new_tags,
+            "text": new_text, "scores": new_scores,
             "master_comment": new_master, "created_at": case.get("created_at", time.strftime("%Y-%m-%d"))
         }
         st.session_state.basic_cases = cases
@@ -1204,8 +1203,7 @@ def edit_supp_case_dialog(case_idx: int, embedder: AliyunEmbedder):
     factors = ["优雅性", "辨识度", "协调性", "饱和度", "持久性", "苦涩度"]
     st.subheader(f"编辑进阶判例 #{case_idx + 1}")
     new_text = st.text_area("判例描述", case.get("text", ""), height=100)
-    new_master = st.text_area("总评", case.get("master_comment", ""), height=60)
-    new_tags = st.text_input("标签", case.get("tags", ""))
+    new_master = st.text_area("宗师总评", case.get("master_comment", ""), height=60)
     st.markdown("**因子评分**")
     new_scores = {}
     cols = st.columns(3)
@@ -1222,7 +1220,7 @@ def edit_supp_case_dialog(case_idx: int, embedder: AliyunEmbedder):
                 }
     if st.button("💾 保存修改并同步", type="primary"):
         cases[case_idx] = {
-            "text": new_text, "scores": new_scores, "tags": new_tags,
+            "text": new_text, "scores": new_scores,
             "master_comment": new_master, "created_at": case.get("created_at", time.strftime("%Y-%m-%d"))
         }
         # 重建 FAISS 索引
@@ -1579,7 +1577,7 @@ with tab1:
 
         if st.button("💾 保存校准评分", type="primary"):
             nc = {
-                "text": user_input, "scores": cal_scores, "tags": "交互-校准",
+                "text": user_input, "scores": cal_scores,
                 "master_comment": cal_master, "created_at": time.strftime("%Y-%m-%d")
             }
             # 校准结果默认保存到进阶判例
@@ -1779,7 +1777,6 @@ with tab4:
         with st.expander("➕ 手动添加基础判例"):
             with st.form("basic_case_form"):
                 f_txt = st.text_area("判例描述", height=80, key="bc_txt")
-                f_tag = st.text_input("标签", "人工录入", key="bc_tag")
                 st.markdown("**因子评分详情**")
                 fc1, fc2 = st.columns(2)
                 factors = ["优雅性", "辨识度", "协调性", "饱和度", "持久性", "苦涩度"]
@@ -1790,10 +1787,10 @@ with tab4:
                         cmt = st.text_input(f"{f}评语", key=f"bc_c_{i}")
                         sug = st.text_input(f"{f}建议", key=f"bc_a_{i}")
                         input_scores[f] = {"score": val, "comment": cmt, "suggestion": sug}
-                f_master = st.text_area("总评", key="bc_master", height=60)
+                f_master = st.text_area("宗师总评", key="bc_master", height=60)
                 if st.form_submit_button("保存基础判例并同步"):
                     new_c = {
-                        "text": f_txt, "tags": f_tag, "scores": input_scores,
+                        "text": f_txt, "scores": input_scores,
                         "master_comment": f_master, "created_at": time.strftime("%Y-%m-%d")
                     }
                     st.session_state.basic_cases.append(new_c)
@@ -1845,7 +1842,6 @@ with tab4:
         with st.expander("➕ 手动添加进阶判例"):
             with st.form("supp_case_form"):
                 f_txt2 = st.text_area("判例描述", height=80, key="sc_txt")
-                f_tag2 = st.text_input("标签", "人工录入", key="sc_tag")
                 st.markdown("**因子评分详情**")
                 fc1, fc2 = st.columns(2)
                 input_scores2 = {}
@@ -1855,10 +1851,10 @@ with tab4:
                         cmt = st.text_input(f"{f}评语", key=f"sc_c_{i}")
                         sug = st.text_input(f"{f}建议", key=f"sc_a_{i}")
                         input_scores2[f] = {"score": val, "comment": cmt, "suggestion": sug}
-                f_master2 = st.text_area("总评", key="sc_master", height=60)
+                f_master2 = st.text_area("宗师总评", key="sc_master", height=60)
                 if st.form_submit_button("保存进阶判例并同步"):
                     new_c = {
-                        "text": f_txt2, "tags": f_tag2, "scores": input_scores2,
+                        "text": f_txt2, "scores": input_scores2,
                         "master_comment": f_master2, "created_at": time.strftime("%Y-%m-%d")
                     }
                     supp_idx, supp_data = st.session_state.supp_cases
