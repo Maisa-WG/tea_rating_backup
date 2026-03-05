@@ -21,27 +21,10 @@ from scipy.interpolate import make_interp_spline
 from graphrag_retriever import GraphRAGRetriever
 import base64
 
-# 导入数据处理模块（批量判例导入 / 微调数据处理）
-try:
-    from basic_case_process import basic_case_process
-except ImportError:
-    def basic_case_process(file):
-        """占位：批量导入基础判例的处理函数（待实现）"""
-        return []
+from basic_case_process import basic_case_process
+from supplementary_case_process import supplementary_case_process
+from finetune_data_process import finetune_data_process
 
-try:
-    from supplementary_case_process import supplementary_case_process
-except ImportError:
-    def supplementary_case_process(file):
-        """占位：批量导入进阶判例的处理函数（待实现）"""
-        return []
-
-try:
-    from finetune_data_process import finetune_data_process
-except ImportError:
-    def finetune_data_process(file):
-        """占位：微调数据文件处理函数（待实现）"""
-        return []
 
 # ==========================================
 # [SECTION 0] 基础配置、样式与路径定义
@@ -2081,4 +2064,5 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
+
 
