@@ -553,7 +553,7 @@ class GithubSync:
 class AliyunEmbedder:
     """阿里云文本向量化服务"""
     def __init__(self, api_key):
-        self.model_name = "text-embedding-v4"
+        self.model_name = "text-embedding-v3"
         dashscope.api_key = api_key
 
     def encode(self, texts: List[str]) -> np.ndarray:
@@ -2083,6 +2083,7 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
+
 
 
 
