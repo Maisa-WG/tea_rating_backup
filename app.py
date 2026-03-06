@@ -1444,7 +1444,9 @@ with st.sidebar:
     kb_count = len(st.session_state.kb[1])
     kb_files = st.session_state.get('kb_files', [])
 
-    st.markdown(f"知识库: **{kb_count}** 条 |\n 基础判例: **{basic_count}** 条 |\n 进阶判例: **{supp_count}** 条 |")
+    st.markdown(f"知识库: **{kb_count}** 条")
+    st.markdown(f"基础判例: **{basic_count}** 条")
+    st.markdown(f"进阶判例: **{supp_count}** 条")
     if kb_count == 0 and not kb_files:
         st.caption("⚠️ 知识库为空，请上传文件或从云端加载")
 
@@ -2067,5 +2069,6 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
+
 
 
