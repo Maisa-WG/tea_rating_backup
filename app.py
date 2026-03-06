@@ -564,7 +564,10 @@ class AliyunEmbedder:
         try:
             resp = TextEmbedding.call(model=self.model_name, input=texts)
             if resp.status_code == HTTPStatus.OK:
-                vecs = np.array([i['embedding'] for i in resp.output['embeddings']]).astype("float32")
+                # 关键修复：API 返回的 embeddings 顺序不保证与输入一致，
+                # 必须按 text_index 排序，确保向量与输入文本一一对应
+                sorted_embs = sorted(resp.output['embeddings'], key=lambda x: x['text_index'])
+                vecs = np.array([i['embedding'] for i in sorted_embs]).astype("float32")
                 faiss.normalize_L2(vecs)  # 归一化，使内积等价于余弦相似度
                 return vecs
         except:
@@ -1444,11 +1447,12 @@ with st.sidebar:
     kb_count = len(st.session_state.kb[1])
     kb_files = st.session_state.get('kb_files', [])
 
-    st.markdown(f"知识库：**{kb_count}** 个（向量片段）")
-    st.markdown(f"基础判例：**{basic_count}** 条")
-    st.markdown(f"进阶判例：**{supp_count}** 条")
+    st.markdown(f"知识库: **{kb_count}** 条 | 基础判例: **{basic_count}** 条 | 进阶判例: **{supp_count}** 条")
     if kb_count == 0 and not kb_files:
         st.caption("⚠️ 知识库为空，请上传文件或从云端加载")
+
+    st.caption("快速上传仅支持 .zip 文件格式。")
+    st.caption("少量文件上传请至「知识库设计」板块。")
 
     st.markdown("---")
     if st.button("🍵 茶评示例", use_container_width=True):
@@ -2069,7 +2073,5 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
-
-
 
 
