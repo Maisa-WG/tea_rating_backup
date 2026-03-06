@@ -564,14 +564,20 @@ class AliyunEmbedder:
         try:
             resp = TextEmbedding.call(model=self.model_name, input=texts)
             if resp.status_code == HTTPStatus.OK:
-                # 关键修复：API 返回的 embeddings 顺序不保证与输入一致，
-                # 必须按 text_index 排序，确保向量与输入文本一一对应
-                sorted_embs = sorted(resp.output['embeddings'], key=lambda x: x['text_index'])
-                vecs = np.array([i['embedding'] for i in sorted_embs]).astype("float32")
+                embeddings = resp.output['embeddings']
+                # 按 text_index 排序，保证向量顺序与输入文本顺序一致
+                embeddings_sorted = sorted(embeddings, key=lambda x: x.get('text_index', 0))
+                vecs = np.array([item['embedding'] for item in embeddings_sorted]).astype("float32")
                 faiss.normalize_L2(vecs)  # 归一化，使内积等价于余弦相似度
                 return vecs
-        except:
-            pass
+            else:
+                print(f"[ERROR] Embedding API 返回非200状态: code={resp.status_code}, msg={getattr(resp, 'message', 'unknown')}")
+                st.warning(f"⚠️ Embedding 服务异常 (status={resp.status_code})，检索结果可能不准确")
+        except Exception as e:
+            print(f"[ERROR] Embedding API 调用失败: {e}")
+            import traceback
+            traceback.print_exc()
+            st.warning(f"⚠️ Embedding 服务调用失败: {e}，检索结果可能不准确")
         return np.zeros((len(texts), 1024), dtype="float32")
 
 
@@ -745,6 +751,11 @@ def run_scoring(text: str, kb_res: Tuple, basic_cases: List[Dict], supp_cases: T
     返回: (scores_dict, kb_hits, found_supp_cases, system_prompt, user_prompt)
     """
     vec = embedder.encode([text])
+
+    # 零向量检测：如果 embedding 失败，向量全为 0，检索结果将无意义
+    if np.allclose(vec, 0):
+        print(f"[WARN] 输入文本的 embedding 为零向量，检索结果将不可靠！text={text[:80]}...")
+        st.warning("⚠️ 文本向量化失败（返回零向量），本次检索结果可能不准确，请检查阿里云 API Key 或网络连接。")
 
     # --- 知识库检索（GraphRAG） ---
     ctx_txt, hits = graphrag_static_kb_context(
@@ -1447,12 +1458,11 @@ with st.sidebar:
     kb_count = len(st.session_state.kb[1])
     kb_files = st.session_state.get('kb_files', [])
 
-    st.markdown(f"知识库: **{kb_count}** 条 | 基础判例: **{basic_count}** 条 | 进阶判例: **{supp_count}** 条")
+    st.markdown(f"知识库：**{kb_count}** 个（向量片段）")
+    st.markdown(f"基础判例：**{basic_count}** 条")
+    st.markdown(f"进阶判例：**{supp_count}** 条")
     if kb_count == 0 and not kb_files:
         st.caption("⚠️ 知识库为空，请上传文件或从云端加载")
-
-    st.caption("快速上传仅支持 .zip 文件格式。")
-    st.caption("少量文件上传请至「知识库设计」板块。")
 
     st.markdown("---")
     if st.button("🍵 茶评示例", use_container_width=True):
@@ -2073,5 +2083,7 @@ with tab6:
 
     st.markdown("用户提示词**不可修改**。其保证了发送内容与回答内容的基本结构，因此大语言模型的回答可被准确解析。")
     st.text_area("用户提示词", pc.get('user_template', ''), height=250, disabled=True, key="user_prompt_view")
+
+
 
 
