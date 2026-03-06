@@ -173,10 +173,14 @@ class ResourceManager:
                 index = faiss.read_index(str(idx_path))
                 with open(data_path, "r" if is_json else "rb", encoding="utf-8" if is_json else None) as f:
                     data = json.load(f) if is_json else pickle.load(f)
+                # 兼容性检测：旧索引可能是 IndexFlatL2 + 未归一化向量，需要丢弃并重建
+                if isinstance(index, faiss.IndexFlatL2):
+                    print(f"[WARN] 检测到旧版 L2 索引 ({idx_path})，将丢弃并触发重建")
+                    return faiss.IndexFlatIP(1024), []
                 return index, data
             except:
                 pass
-        return faiss.IndexFlatL2(1024), []
+        return faiss.IndexFlatIP(1024), []
 
     # ---------- 微调数据管理 ----------
     @staticmethod
@@ -560,7 +564,9 @@ class AliyunEmbedder:
         try:
             resp = TextEmbedding.call(model=self.model_name, input=texts)
             if resp.status_code == HTTPStatus.OK:
-                return np.array([i['embedding'] for i in resp.output['embeddings']]).astype("float32")
+                vecs = np.array([i['embedding'] for i in resp.output['embeddings']]).astype("float32")
+                faiss.normalize_L2(vecs)  # 归一化，使内积等价于余弦相似度
+                return vecs
         except:
             pass
         return np.zeros((len(texts), 1024), dtype="float32")
@@ -939,7 +945,7 @@ def bootstrap_cases(embedder: AliyunEmbedder):
             texts = [c["text"] for c in seed]
             vecs = embedder.encode(texts)
             if supp_idx.ntotal == 0:
-                supp_idx = faiss.IndexFlatL2(1024)
+                supp_idx = faiss.IndexFlatIP(1024)
             if len(vecs) > 0:
                 supp_idx.add(vecs)
             st.session_state.supp_cases = (supp_idx, seed)
@@ -973,7 +979,7 @@ def load_rag_from_github(aliyun_key: str) -> Tuple[bool, str]:
             return False, "切片失败"
 
         temp_embedder = AliyunEmbedder(aliyun_key)
-        kb_idx = faiss.IndexFlatL2(1024)
+        kb_idx = faiss.IndexFlatIP(1024)
         batch_size = 25
         all_vecs = []
         for i in range(0, len(chunks), batch_size):
@@ -1101,7 +1107,7 @@ def show_supp_cases_dialog(embedder: AliyunEmbedder):
         with act_c1:
             if st.button("🗑️ 删除选中", type="primary", key="sc_del"):
                 new_data = [c for i, c in enumerate(cases) if i not in selected]
-                new_idx = faiss.IndexFlatL2(1024)
+                new_idx = faiss.IndexFlatIP(1024)
                 if new_data:
                     vecs = embedder.encode([c["text"] for c in new_data])
                     new_idx.add(vecs)
@@ -1117,7 +1123,7 @@ def show_supp_cases_dialog(embedder: AliyunEmbedder):
                 moved = [cases[i] for i in selected]
                 new_supp = [c for i, c in enumerate(cases) if i not in selected]
                 # 重建进阶索引
-                new_idx = faiss.IndexFlatL2(1024)
+                new_idx = faiss.IndexFlatIP(1024)
                 if new_supp:
                     vecs = embedder.encode([c["text"] for c in new_supp])
                     new_idx.add(vecs)
@@ -1207,7 +1213,7 @@ def edit_supp_case_dialog(case_idx: int, embedder: AliyunEmbedder):
             "master_comment": new_master, "created_at": case.get("created_at", time.strftime("%Y-%m-%d"))
         }
         # 重建 FAISS 索引
-        new_idx = faiss.IndexFlatL2(1024)
+        new_idx = faiss.IndexFlatIP(1024)
         texts = [c["text"] for c in cases]
         vecs = embedder.encode(texts)
         new_idx.add(vecs)
@@ -1438,12 +1444,9 @@ with st.sidebar:
     kb_count = len(st.session_state.kb[1])
     kb_files = st.session_state.get('kb_files', [])
 
-    st.markdown(f"知识库: **{kb_count}** 条 | 基础判例: **{basic_count}** 条 | 进阶判例: **{supp_count}** 条")
+    st.markdown(f"知识库: **{kb_count}** 条 |\n 基础判例: **{basic_count}** 条 |\n 进阶判例: **{supp_count}** 条 |")
     if kb_count == 0 and not kb_files:
         st.caption("⚠️ 知识库为空，请上传文件或从云端加载")
-
-    st.caption("快速上传仅支持 .zip 文件格式。")
-    st.caption("少量文件上传请至「知识库设计」板块。")
 
     st.markdown("---")
     if st.button("🍵 茶评示例", use_container_width=True):
@@ -1870,7 +1873,7 @@ with tab4:
                     supp_idx, supp_data = st.session_state.supp_cases
                     supp_data.extend(new_cases)
                     # 重建 FAISS
-                    new_idx = faiss.IndexFlatL2(1024)
+                    new_idx = faiss.IndexFlatIP(1024)
                     vecs = embedder.encode([c["text"] for c in supp_data])
                     new_idx.add(vecs)
                     st.session_state.supp_cases = (new_idx, supp_data)
